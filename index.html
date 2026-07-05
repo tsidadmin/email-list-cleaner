@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Email List Cleaner</title>
+  <meta name="description" content="Clean and validate email lists in your browser. Files never leave your device.">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <style>
+    :root{
+      --bg:#0b1220; --bg2:#111a2e; --card:#161f36; --line:#26324f;
+      --text:#e7ecf6; --muted:#93a1c0; --accent:#4f9cff; --accent2:#38e0b0;
+      --good:#38e0b0; --bad:#ff6b6b; --warn:#ffcf5c;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; min-height:100vh; color:var(--text);
+      font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+      background:radial-gradient(1100px 500px at 15% -10%,#1b2a4a,transparent),
+                 radial-gradient(900px 500px at 100% 0,#12233f,transparent),
+                 var(--bg);
+    }
+    .wrap{max-width:760px;margin:0 auto;padding:2.4rem 1.2rem 4rem}
+    header h1{font-size:1.9rem;margin:.2rem 0}
+    .logo{font-size:1.6rem}
+    header p{color:var(--muted);margin:.2rem 0 0}
+    .card{
+      background:linear-gradient(180deg,var(--card),#131c31);
+      border:1px solid var(--line); border-radius:16px; padding:1.6rem;
+      margin-top:1.4rem; box-shadow:0 18px 50px rgba(0,0,0,.35);
+    }
+    .drop{
+      border:2px dashed #33436b; border-radius:14px; padding:2.2rem 1rem;
+      text-align:center; cursor:pointer; transition:.15s; background:#0f1830;
+    }
+    .drop:hover,.drop.drag{border-color:var(--accent);background:#12213f}
+    .drop .big{font-size:1.1rem;font-weight:600}
+    .drop .sub{color:var(--muted);font-size:.9rem;margin-top:.3rem}
+    .drop input{display:none}
+    .filename{margin-top:.9rem;color:var(--accent2);font-weight:600;min-height:1.2em}
+    .opts{display:grid;grid-template-columns:1fr 1fr;gap:.7rem 1.2rem;margin-top:1.3rem}
+    @media(max-width:560px){.opts{grid-template-columns:1fr}}
+    .opt{display:flex;gap:.6rem;align-items:flex-start;font-size:.94rem}
+    .opt input{margin-top:.2rem;accent-color:var(--accent)}
+    .opt .t small{display:block;color:var(--muted);font-size:.8rem;margin-top:.1rem}
+    .col-row{margin-top:1.1rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+    .col-row label{color:var(--muted);font-size:.9rem}
+    select,.btn{font:inherit}
+    select{background:#0f1830;color:var(--text);border:1px solid var(--line);
+      border-radius:9px;padding:.5rem .6rem}
+    .btn{
+      margin-top:1.4rem;width:100%;border:0;border-radius:12px;padding:.95rem;
+      font-size:1.05rem;font-weight:700;cursor:pointer;color:#04121f;
+      background:linear-gradient(90deg,var(--accent),var(--accent2));
+    }
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .btn.secondary{background:#22324f;color:var(--text);margin-top:.7rem}
+    .progress{height:10px;background:#0f1830;border-radius:99px;overflow:hidden;
+      margin-top:1.2rem;display:none;border:1px solid var(--line)}
+    .progress i{display:block;height:100%;width:0;
+      background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s}
+    .status{color:var(--muted);font-size:.9rem;margin-top:.6rem;min-height:1.2em}
+    .stats{display:none;grid-template-columns:repeat(4,1fr);gap:.7rem;margin-top:1.3rem}
+    @media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
+    .stat{background:#0f1830;border:1px solid var(--line);border-radius:12px;
+      padding:.8rem;text-align:center}
+    .stat b{display:block;font-size:1.5rem}
+    .stat span{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
+    .stat.good b{color:var(--good)} .stat.bad b{color:var(--bad)}
+    .stat.warn b{color:var(--warn)} .stat.total b{color:var(--accent)}
+    .note{color:var(--muted);font-size:.82rem;line-height:1.5}
+    .pill{display:inline-block;padding:.15rem .5rem;border-radius:99px;
+      background:#0f1830;border:1px solid var(--line);font-size:.78rem;margin-right:.3rem}
+    a{color:var(--accent)}
+    footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:2rem}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">📧✨</div>
+      <h1>Email List Cleaner</h1>
+      <p>Upload a CSV → get back a cleaned list. Runs entirely in your browser.</p>
+    </header>
+
+    <div class="card">
+      <label class="drop" id="drop">
+        <div class="big">Drop your CSV here, or click to choose</div>
+        <div class="sub">Your file is processed locally and never uploaded to a server.</div>
+        <input type="file" id="file" accept=".csv,text/csv">
+      </label>
+      <div class="filename" id="filename"></div>
+
+      <div class="col-row" id="colRow" style="display:none">
+        <label for="colSelect">Email column:</label>
+        <select id="colSelect"></select>
+      </div>
+
+      <div class="opts">
+        <label class="opt">
+          <input type="checkbox" id="optMx" checked>
+          <span class="t">Check domain (MX)
+            <small>Verify the domain can receive mail. Uses secure DNS lookups.</small></span>
+        </label>
+        <label class="opt">
+          <input type="checkbox" id="optDupes" checked>
+          <span class="t">Remove duplicates
+            <small>Drop repeated addresses (case-insensitive).</small></span>
+        </label>
+        <label class="opt">
+          <input type="checkbox" id="optDisposable" checked>
+          <span class="t">Remove disposable
+            <small>Drop temp/throwaway inboxes (mailinator, etc.).</small></span>
+        </label>
+        <label class="opt">
+          <input type="checkbox" id="optRole">
+          <span class="t">Remove role addresses
+            <small>Drop info@, admin@, sales@, support@ …</small></span>
+        </label>
+      </div>
+
+      <button class="btn" id="run" disabled>Clean my list</button>
+
+      <div class="progress" id="progress"><i id="bar"></i></div>
+      <div class="status" id="statusText"></div>
+
+      <div class="stats" id="stats">
+        <div class="stat total"><b id="sTotal">0</b><span>Total</span></div>
+        <div class="stat good"><b id="sClean">0</b><span>Cleaned</span></div>
+        <div class="stat bad"><b id="sBad">0</b><span>Removed</span></div>
+        <div class="stat warn"><b id="sDupes">0</b><span>Duplicates</span></div>
+      </div>
+
+      <button class="btn secondary" id="download" style="display:none">⬇ Download cleaned CSV</button>
+      <button class="btn secondary" id="downloadFull" style="display:none">⬇ Download full report (all rows + status)</button>
+    </div>
+
+    <div class="card">
+      <div class="note">
+        <span class="pill">Private</span> Emails stay in your browser — only bare domain
+        names are sent to Google/Cloudflare DNS to check MX records.<br><br>
+        <span class="pill">What it checks</span>
+        Syntax • domain has mail records (MX/A) • duplicates • disposable &amp; role addresses.<br><br>
+        <span class="pill">Note</span> This confirms an address is <em>well-formed and its
+        domain accepts mail</em>. It does <strong>not</strong> log into each mailbox — live
+        mailbox verification needs SMTP (blocked on web hosts) or a paid API.
+      </div>
+    </div>
+
+    <footer>Runs 100% client-side · no data leaves your device except DNS lookups</footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

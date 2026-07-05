@@ -1,0 +1,8 @@
+name,email
+Alice Tan,alice.tan@gmail.com
+Duplicate Alice,alice.tan@gmail.com
+Bad Syntax,not-an-email
+Dead Domain,someone@thisdomaindoesnotexist12345xyz.com
+Disposable,test@mailinator.com
+Role Address,info@company.com.sg
+Good Corp,jane@anthropic.com

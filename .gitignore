@@ -1,0 +1,11 @@
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.log
+
+# local test data — never commit real lead lists
+*.csv
+!sample.csv
+
+# vercel
+.vercel
